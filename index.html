@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GSP Diagnostyka</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11; --surface: #161719; --surface2: #1e2023; --border: #2a2d32;
+    --accent: #c8f55a; --accent2: #4af0c4; --danger: #ff5f5f; --warn: #ffb347;
+    --text: #e8e9eb; --text2: #8a8f9a; --text3: #555a65;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo h1 { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--accent); line-height: 1.1; }
+  .sidebar-logo span { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; }
+  .sidebar-nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+  .nav-section { padding: 8px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; color: var(--text2); font-size: 13px; font-weight: 400; border-left: 2px solid transparent; transition: all 0.15s; }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(200,245,90,0.05); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .main { margin-left: 220px; flex: 1; padding: 32px; max-width: 1100px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .page-title { font-family: 'DM Serif Display', serif; font-size: 26px; }
+  .page-title span { color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #0e0f11; }
+  .btn-primary:hover { background: #d8ff6a; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: rgba(255,95,95,0.12); color: var(--danger); border: 1px solid rgba(255,95,95,0.25); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-accent2 { background: rgba(74,240,196,0.1); color: var(--accent2); border: 1px solid rgba(74,240,196,0.3); }
+  .btn-accent2:hover { background: rgba(74,240,196,0.2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .client-row { display: flex; align-items: center; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface2); margin-bottom: 8px; cursor: pointer; transition: all 0.15s; gap: 14px; }
+  .client-row:hover { border-color: var(--accent); background: rgba(200,245,90,0.03); }
+  .client-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: #0e0f11; flex-shrink: 0; }
+  .client-info { flex: 1; }
+  .client-name { font-weight: 500; font-size: 14px; }
+  .client-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .badge { padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-standard { background: rgba(200,245,90,0.15); color: var(--accent); }
+  .badge-pro { background: rgba(74,240,196,0.15); color: var(--accent2); }
+  .badge-new { background: rgba(255,179,71,0.15); color: var(--warn); }
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 6px; }
+  .form-input, .form-select, .form-textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color 0.15s; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface2); }
+  .step-indicator { display: flex; gap: 0; margin-bottom: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; overflow-x: auto; }
+  .step-item { flex: 1; padding: 8px 4px; text-align: center; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s; font-size: 11px; color: var(--text3); font-weight: 500; white-space: nowrap; min-width: 65px; }
+  .step-item:hover { color: var(--text2); background: var(--surface2); }
+  .step-item.active { background: var(--accent); color: #0e0f11; font-weight: 600; }
+  .step-item.done { color: var(--accent2); }
+  .step-item.done::before { content: '✓ '; }
+  .muscle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+  .muscle-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; transition: all 0.15s; }
+  .muscle-card.active-ok { border-color: var(--accent2); background: rgba(74,240,196,0.07); }
+  .muscle-card.active-nok { border-color: var(--danger); background: rgba(255,95,95,0.07); }
+  .muscle-card.active-partial { border-color: var(--warn); background: rgba(255,179,71,0.07); }
+  .muscle-name { font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+  .muscle-sides { display: flex; gap: 6px; }
+  .side-btn { flex: 1; padding: 5px 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text3); font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: center; }
+  .side-btn:hover { border-color: var(--text3); color: var(--text); }
+  .side-btn.ok { background: rgba(74,240,196,0.15); border-color: var(--accent2); color: var(--accent2); }
+  .side-btn.nok { background: rgba(255,95,95,0.15); border-color: var(--danger); color: var(--danger); }
+  .single-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; transition: all 0.15s; }
+  .single-row.state-ok { border-color: var(--accent2); background: rgba(74,240,196,0.07); }
+  .single-row.state-nok { border-color: var(--danger); background: rgba(255,95,95,0.07); }
+  .single-btns { display: flex; gap: 6px; }
+  .s-btn { padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text3); font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .s-btn:hover { border-color: var(--text3); color: var(--text); }
+  .s-btn.ok { background: rgba(74,240,196,0.15); border-color: var(--accent2); color: var(--accent2); }
+  .s-btn.nok { background: rgba(255,95,95,0.15); border-color: var(--danger); color: var(--danger); }
+  .posture-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .posture-item:last-child { border-bottom: none; }
+  .posture-check { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.15s; }
+  .posture-item.checked .posture-check { background: var(--warn); border-color: var(--warn); color: #0e0f11; }
+  .posture-label { font-size: 13px; flex: 1; }
+  .posture-side { display: flex; gap: 5px; margin-left: auto; }
+  .opt-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .opt-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text3); font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .opt-btn:hover { border-color: var(--text2); color: var(--text); }
+  .opt-btn.sel-ok { background: rgba(200,245,90,0.15); border-color: var(--accent); color: var(--accent); }
+  .opt-btn.sel-warn { background: rgba(255,179,71,0.15); border-color: var(--warn); color: var(--warn); }
+  .opt-btn.sel-bad { background: rgba(255,95,95,0.15); border-color: var(--danger); color: var(--danger); }
+  .pain-loc-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; }
+  .pain-loc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .pain-loc-title { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .pain-loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ai-panel { background: linear-gradient(135deg, rgba(74,240,196,0.05), rgba(200,245,90,0.05)); border: 1px solid rgba(74,240,196,0.2); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+  .ai-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); font-weight: 600; }
+  .ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+  .ai-sug { background: var(--surface); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.5; border-left: 3px solid var(--accent2); }
+  .ai-q { border-left-color: var(--accent); color: var(--text2); font-style: italic; }
+  .gait-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .gait-chip { padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text3); font-size: 11px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .gait-chip:hover { border-color: var(--text2); color: var(--text); }
+  .gait-chip.sel { background: rgba(255,179,71,0.1); border-color: var(--warn); color: var(--warn); }
+  .int-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; }
+  .int-icon { width: 32px; height: 32px; border-radius: 8px; background: rgba(200,245,90,0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .int-body { flex: 1; }
+  .int-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .int-result { font-size: 11px; color: var(--accent2); }
+  .sum-block { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; border-left: 3px solid var(--accent); }
+  .sum-block.danger { border-left-color: var(--danger); }
+  .sum-block.info { border-left-color: var(--accent2); }
+  .sum-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 6px; }
+  .sum-content { font-size: 13px; line-height: 1.6; }
+  .tl-item { display: flex; gap: 14px; padding-bottom: 20px; position: relative; }
+  .tl-item::before { content:''; position:absolute; left:14px; top:28px; bottom:0; width:1px; background:var(--border); }
+  .tl-item:last-child::before { display:none; }
+  .tl-dot { width:28px;height:28px;border-radius:50%;background:var(--surface2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;color:var(--text3); }
+  .tl-dot.v { border-color:var(--accent);color:var(--accent); }
+  .tl-body { flex:1;padding-top:4px; }
+  .tl-date { font-size:11px;color:var(--text3);margin-bottom:4px; }
+  .tl-title { font-size:13px;font-weight:500;margin-bottom:4px; }
+  .tl-desc { font-size:12px;color:var(--text2);line-height:1.5; }
+  .stat-box { background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;text-align:center; }
+  .stat-val { font-family:'DM Serif Display',serif;font-size:28px;color:var(--accent);line-height:1;margin-bottom:4px; }
+  .stat-lbl { font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px; }
+  .sec-label { font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);font-weight:600;margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border); }
+  .modal-overlay { display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;padding:20px; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:100%;max-width:540px;max-height:80vh;overflow-y:auto; }
+  .modal-title { font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:20px; }
+  .modal-actions { display:flex;gap:8px;justify-content:flex-end;margin-top:20px; }
+  ::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  .page { display:none; }
+  .page.active { display:block; }
+  @media(max-width:768px){.sidebar{width:60px}.sidebar-logo h1,.sidebar-logo span,.nav-item span{display:none}.main{margin-left:60px;padding:16px}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="sidebar">
+  <div class="sidebar-logo"><h1>GSP</h1><span>Diagnostyka</span></div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Menu</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">⬡</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="showPage('clients')"><span class="nav-icon">👤</span><span>Klienci</span></div>
+    <div class="nav-item" onclick="showPage('diagnostic')"><span class="nav-icon">🔬</span><span>Diagnostyka</span></div>
+    <div class="nav-section">Więcej</div>
+    <div class="nav-item" onclick="showPage('history')"><span class="nav-icon">📋</span><span>Historia</span></div>
+    <div class="nav-item" onclick="showPage('reports')"><span class="nav-icon">📨</span><span>Raporty</span></div>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ======= DASHBOARD ======= -->
+<div id="page-dashboard" class="page active">
+  <div class="topbar">
+    <h2 class="page-title">Dashboard <span>GSP</span></h2>
+    <button class="btn btn-primary" onclick="showPage('diagnostic');startNewSession()">＋ Nowa diagnostyka</button>
+  </div>
+  <div class="grid3" style="margin-bottom:16px">
+    <div class="stat-box"><div class="stat-val">12</div><div class="stat-lbl">Klientów aktywnych</div></div>
+    <div class="stat-box"><div class="stat-val">3</div><div class="stat-lbl">Sesje ten tydzień</div></div>
+    <div class="stat-box"><div class="stat-val">8</div><div class="stat-lbl">Oczekujące raporty</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Ostatni klienci</div><button class="btn btn-secondary btn-sm" onclick="showPage('clients')">Wszyscy</button></div>
+      <div class="client-row" onclick="loadClient('anna')"><div class="client-avatar">AK</div><div class="client-info"><div class="client-name">Anna Kowalska</div><div class="client-meta">10.02.2026 · Ból pleców L</div></div><span class="badge badge-standard">Standard</span></div>
+      <div class="client-row" onclick="loadClient('marek')"><div class="client-avatar">MN</div><div class="client-info"><div class="client-name">Marek Nowak</div><div class="client-meta">08.02.2026 · Biegacz, ból biodra P</div></div><span class="badge badge-pro">PRO</span></div>
+      <div class="client-row" onclick="loadClient('julia')"><div class="client-avatar">JW</div><div class="client-info"><div class="client-name">Julia Wiśniewska</div><div class="client-meta">Nowy · Ból kolana P</div></div><span class="badge badge-new">Nowy</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Nadchodzące sesje</div></div>
+      <div class="tl-item"><div class="tl-dot v">📅</div><div class="tl-body"><div class="tl-date">Dziś, 14:00</div><div class="tl-title">Anna Kowalska — wizyta kontrolna</div><div class="tl-desc">~4 tyg. od ostatniej sesji</div></div></div>
+      <div class="tl-item"><div class="tl-dot">📅</div><div class="tl-body"><div class="tl-date">Jutro, 10:00</div><div class="tl-title">Marek Nowak — diagnostyka PRO</div><div class="tl-desc">Analiza biegu</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= CLIENTS ======= -->
+<div id="page-clients" class="page">
+  <div class="topbar"><h2 class="page-title">Klienci</h2><button class="btn btn-primary" onclick="openModal('modal-add-client')">＋ Dodaj klienta</button></div>
+  <div class="card">
+    <div style="margin-bottom:14px"><input type="text" class="form-input" placeholder="🔍  Szukaj..." id="client-search" oninput="filterClients()"></div>
+    <div id="client-list">
+      <div class="client-row" onclick="loadClient('anna')"><div class="client-avatar">AK</div><div class="client-info"><div class="client-name">Anna Kowalska</div><div class="client-meta">34 l. · Ból pleców L, bark P · 3 wizyty</div></div><div style="display:flex;gap:6px"><span class="badge badge-standard">Standard</span><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startSessionFor('anna')">Nowa sesja</button></div></div>
+      <div class="client-row" onclick="loadClient('marek')"><div class="client-avatar">MN</div><div class="client-info"><div class="client-name">Marek Nowak</div><div class="client-meta">28 l. · Biegacz · Ból biodra P · 5 wizyt</div></div><div style="display:flex;gap:6px"><span class="badge badge-pro">PRO</span><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startSessionFor('marek')">Nowa sesja</button></div></div>
+      <div class="client-row" onclick="loadClient('julia')"><div class="client-avatar">JW</div><div class="client-info"><div class="client-name">Julia Wiśniewska</div><div class="client-meta">26 l. · Crossfit · Ból kolana P</div></div><div style="display:flex;gap:6px"><span class="badge badge-new">Nowy</span><button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startSessionFor('julia')">Nowa sesja</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= DIAGNOSTIC ======= -->
+<div id="page-diagnostic" class="page">
+  <div class="topbar">
+    <h2 class="page-title" id="diag-title">Diagnostyka</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-secondary" onclick="showPage('clients')">← Wróć</button>
+      <button class="btn btn-primary" onclick="showPage('reports')">Zakończ i wyślij raport →</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:14px 20px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="client-avatar" id="diag-avatar" style="width:44px;height:44px;font-size:16px">AK</div>
+      <div><div style="font-weight:600;font-size:15px" id="diag-client-name">Anna Kowalska</div><div style="font-size:11px;color:var(--text3)" id="diag-client-meta">34 l.</div></div>
+      <div style="margin-left:auto"><select class="form-select" style="width:auto;padding:6px 10px;font-size:12px"><option>Standard (2h)</option><option>PRO — sportowiec</option></select></div>
+    </div>
+  </div>
+
+  <!-- 8 STEPS -->
+  <div class="step-indicator">
+    <div class="step-item active" onclick="goToStep(0)">1. Wywiad</div>
+    <div class="step-item" onclick="goToStep(1)">2. Postawa</div>
+    <div class="step-item" onclick="goToStep(2)">3. Zakresy</div>
+    <div class="step-item" onclick="goToStep(3)">4. Testy FTM</div>
+    <div class="step-item" onclick="goToStep(4)">5. Diag. Stopy</div>
+    <div class="step-item" onclick="goToStep(5)">6. Chód</div>
+    <div class="step-item" onclick="goToStep(6)">7. Interwencje</div>
+    <div class="step-item" onclick="goToStep(7)">8. Zalecenia</div>
+  </div>
+
+  <!-- STEP 0: WYWIAD -->
+  <div id="step-0" class="step-content">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Wywiad</div>
+        <div class="form-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <label class="form-label" style="margin:0">Lokalizacje bólu</label>
+            <button class="btn btn-accent2 btn-sm" onclick="addPainLoc()">＋ Dodaj</button>
+          </div>
+          <div id="pain-locs"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Historia i kontekst</div>
+        <div class="form-group"><label class="form-label">Historia dolegliwości / urazy</label><textarea class="form-textarea" placeholder="Kiedy zaczęło, co pomogło/zaszkodzało, operacje..."></textarea></div>
+        <div class="form-group"><label class="form-label">Aktywność fizyczna / sport</label><textarea class="form-textarea" style="min-height:60px" placeholder="Rodzaj sportu, częstotliwość, poziom..."></textarea></div>
+        <div class="form-group"><label class="form-label">Praca / tryb życia</label><input type="text" class="form-input" placeholder="Np. praca siedząca 8h, kierowca..."></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title" style="margin-bottom:12px">Notatki dodatkowe</div><textarea class="form-textarea" style="min-height:70px" placeholder="Wszystko inne co warto zanotować..."></textarea></div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="goToStep(1)">Dalej: Postawa →</button></div>
+  </div>
+
+  <!-- STEP 1: POSTAWA -->
+  <div id="step-1" class="step-content" style="display:none">
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Stopy</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Pronacja stopy</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Supinacja stopy</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Stopa zrotowana zewnętrznie</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Płaskostopie</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Normalna stopa</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Kolana</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Kolano w przeproście</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Koślawość kolan (valgus)</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Szpotawość kolan (varus)</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Normalne kolano</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'Ob')">Ob.</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Miednica — widok od przodu</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Biodro cofnięte</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Przeniesienie środka ciężkości do strony</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Miednica — widok od boku</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Przodopochylenie miednicy</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Tyłopochylenie miednicy</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Łopatki i ręce</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Łopatka odkleja się od klatki</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Łopatka wyżej</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Łopatka niżej</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Łopatka w protrakcji</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Ręka rotuje wewnętrznie</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'ND')">N/D</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Ręka rotuje zewnętrznie</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span><span class="side-btn" onclick="setSide(event,'ND')">N/D</span></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Kręgosłup i ogólna oś ciała</div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Skolioza</div><div class="posture-side"><span class="side-btn" onclick="setSide(event,'L')">L</span><span class="side-btn" onclick="setSide(event,'P')">P</span></div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Przeprost w odcinku lędźwiowym</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Wypłaszczenie odcinka lędźwiowego</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Garb w odcinku piersiowym</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Wypłaszczenie odcinka piersiowego</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Przeprost w odcinku szyjnym</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Wypłaszczenie lordozy szyjnej</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Głowa pochylona w prawo</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Głowa pochylona w lewo</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Środek ciężkości na pięcie</div></div>
+          <div class="posture-item" onclick="tPost(this)"><div class="posture-check"></div><div class="posture-label">Środek ciężkości na palcach</div></div>
+          <div style="margin-top:12px"><label class="form-label">Dodatkowe notatki</label><textarea class="form-textarea" placeholder="Skróty funkcjonalne, rotacje, inne..."></textarea></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button class="btn btn-secondary" onclick="goToStep(0)">← Wywiad</button><button class="btn btn-primary" onclick="goToStep(2)">Dalej: Zakresy →</button></div>
+  </div>
+
+  <!-- STEP 2: ZAKRESY RUCHU -->
+  <div id="step-2" class="step-content" style="display:none">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px">Zakresy ruchu biodra</div>
+
+      <div class="sec-label">Rotacja wewnętrzna</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Prawa noga</div><div class="opt-group" id="ri-P"><button class="opt-btn" onclick="selOpt(this,'ri-P','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'ri-P','ograniczona')">Ograniczona</button><button class="opt-btn" onclick="selOpt(this,'ri-P','nie-ma')">Nie ma</button></div></div>
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Lewa noga</div><div class="opt-group" id="ri-L"><button class="opt-btn" onclick="selOpt(this,'ri-L','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'ri-L','ograniczona')">Ograniczona</button><button class="opt-btn" onclick="selOpt(this,'ri-L','nie-ma')">Nie ma</button></div></div>
+      </div>
+
+      <div class="sec-label">Rotacja zewnętrzna</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Prawa noga</div><div class="opt-group" id="re-P"><button class="opt-btn" onclick="selOpt(this,'re-P','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'re-P','ograniczona')">Ograniczona</button><button class="opt-btn" onclick="selOpt(this,'re-P','nie-ma')">Nie ma</button></div></div>
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Lewa noga</div><div class="opt-group" id="re-L"><button class="opt-btn" onclick="selOpt(this,'re-L','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'re-L','ograniczona')">Ograniczona</button><button class="opt-btn" onclick="selOpt(this,'re-L','nie-ma')">Nie ma</button></div></div>
+      </div>
+
+      <div class="sec-label">Zgięcie biodra na prostej nodze</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Prawa noga</div><div class="opt-group" id="fh-P"><button class="opt-btn" onclick="selOpt(this,'fh-P','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'fh-P','ograniczone')">Ograniczone</button><button class="opt-btn" onclick="selOpt(this,'fh-P','nie-ma')">Nie ma</button></div></div>
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Lewa noga</div><div class="opt-group" id="fh-L"><button class="opt-btn" onclick="selOpt(this,'fh-L','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'fh-L','ograniczone')">Ograniczone</button><button class="opt-btn" onclick="selOpt(this,'fh-L','nie-ma')">Nie ma</button></div></div>
+      </div>
+
+      <div class="sec-label">Wyprost biodra</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Prawa noga</div><div class="opt-group" id="eh-P"><button class="opt-btn" onclick="selOpt(this,'eh-P','duzy')">Duży</button><button class="opt-btn" onclick="selOpt(this,'eh-P','ograniczony')">Ograniczony</button><button class="opt-btn" onclick="selOpt(this,'eh-P','nie-ma')">Nie ma</button></div></div>
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Lewa noga</div><div class="opt-group" id="eh-L"><button class="opt-btn" onclick="selOpt(this,'eh-L','duzy')">Duży</button><button class="opt-btn" onclick="selOpt(this,'eh-L','ograniczony')">Ograniczony</button><button class="opt-btn" onclick="selOpt(this,'eh-L','nie-ma')">Nie ma</button></div></div>
+      </div>
+
+      <div class="sec-label">Zgięcie boczne tułowia</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Lewa strona</div><div class="opt-group" id="lb-L"><button class="opt-btn" onclick="selOpt(this,'lb-L','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'lb-L','ograniczone')">Ograniczone</button><button class="opt-btn" onclick="selOpt(this,'lb-L','nie-ma')">Nie ma</button></div></div>
+        <div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500">Prawa strona</div><div class="opt-group" id="lb-P"><button class="opt-btn" onclick="selOpt(this,'lb-P','jest')">Jest</button><button class="opt-btn" onclick="selOpt(this,'lb-P','ograniczone')">Ograniczone</button><button class="opt-btn" onclick="selOpt(this,'lb-P','nie-ma')">Nie ma</button></div></div>
+      </div>
+
+      <div class="sec-label">Hipermobilność</div>
+      <div class="opt-group" id="hyp" style="margin-bottom:14px"><button class="opt-btn" onclick="selOpt(this,'hyp','tak')">Tak</button><button class="opt-btn" onclick="selOpt(this,'hyp','moze')">Może</button><button class="opt-btn" onclick="selOpt(this,'hyp','nie')">Nie</button></div>
+
+      <div><label class="form-label">Notatki do zakresów</label><textarea class="form-textarea" placeholder="Dodatkowe obserwacje..."></textarea></div>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button class="btn btn-secondary" onclick="goToStep(1)">← Postawa</button><button class="btn btn-primary" onclick="goToStep(3)">Dalej: Testy FTM →</button></div>
+  </div>
+
+  <!-- STEP 3: TESTY FTM -->
+  <div id="step-3" class="step-content" style="display:none">
+
+    <!-- FTM WSTĘP -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">FTM wstęp</div>
+        <button class="btn btn-accent2 btn-sm" onclick="openAddTestModal('wstep')">＋ Dodaj test</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="single-row" id="sr-prosty"><span class="muscle-name" style="margin:0;font-size:13px">Prosty brzucha</span><div class="single-btns"><button class="s-btn" id="sb-prosty-ok" onclick="togSingle('prosty','ok')">✓ Jest</button><button class="s-btn" id="sb-prosty-nok" onclick="togSingle('prosty','nok')">✗ Nie ma</button></div></div>
+        <div class="single-row" id="sr-poprzeczny"><span class="muscle-name" style="margin:0;font-size:13px">Poprzeczny brzucha</span><div class="single-btns"><button class="s-btn" id="sb-poprzeczny-ok" onclick="togSingle('poprzeczny','ok')">✓ Jest</button><button class="s-btn" id="sb-poprzeczny-nok" onclick="togSingle('poprzeczny','nok')">✗ Nie ma</button></div></div>
+      </div>
+      <div class="muscle-grid" id="muscle-grid"></div>
+    </div>
+
+    <!-- FTM DALSZA DIAGNOSTYKA -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">FTM dalsza diagnostyka</div>
+        <button class="btn btn-accent2 btn-sm" onclick="openAddTestModal('dalsza')">＋ Dodaj test</button>
+      </div>
+      <div class="muscle-grid" id="muscle-grid-2"></div>
+    </div>
+
+    <!-- GÓRA CIAŁA -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Góra ciała</div>
+        <button class="btn btn-accent2 btn-sm" onclick="openAddTestModal('gora')">＋ Dodaj test</button>
+      </div>
+      <div class="muscle-grid" id="muscle-grid-3"></div>
+    </div>
+
+    <div class="ai-panel" id="ai-ftm-panel" style="display:none">
+      <div class="ai-header"><div class="ai-dot"></div>AI — Analiza wzorca FTM</div>
+      <div id="ai-ftm-content"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between">
+      <button class="btn btn-secondary" onclick="goToStep(2)">← Zakresy</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-accent2" onclick="analyzeAI()">🤖 Przeanalizuj z AI</button>
+        <button class="btn btn-primary" onclick="goToStep(4)">Dalej: Diag. Stopy →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: DIAGNOSTYKA STOPY -->
+  <div id="step-4" class="step-content" style="display:none">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Diagnostyka stopy</div>
+      <div class="grid2">
+        <div>
+          <div class="sec-label">Lewa stopa</div>
+          <div class="form-group"><label class="form-label">Typ strukturalny</label><select class="form-select"><option value="">— wybierz —</option><option>Norma</option><option>Stopa Mortona</option><option>Stopa Rothbarta</option><option>Przodostopie supinujące</option><option>Przodostopie pronujące</option><option>Kompensacja funkcjonalna</option></select></div>
+          <div class="form-group"><label class="form-label">Wkładka</label><div class="opt-group"><button class="opt-btn" onclick="selOpt(this,'wkl-L','tak')">Tak</button><button class="opt-btn" onclick="selOpt(this,'wkl-L','nie')">Nie</button><button class="opt-btn" onclick="selOpt(this,'wkl-L','planowana')">Planowana</button></div></div>
+        </div>
+        <div>
+          <div class="sec-label">Prawa stopa</div>
+          <div class="form-group"><label class="form-label">Typ strukturalny</label><select class="form-select"><option value="">— wybierz —</option><option>Norma</option><option>Stopa Mortona</option><option>Stopa Rothbarta</option><option>Przodostopie supinujące</option><option>Przodostopie pronujące</option><option>Kompensacja funkcjonalna</option></select></div>
+          <div class="form-group"><label class="form-label">Wkładka</label><div class="opt-group"><button class="opt-btn" onclick="selOpt(this,'wkl-P','tak')">Tak</button><button class="opt-btn" onclick="selOpt(this,'wkl-P','nie')">Nie</button><button class="opt-btn" onclick="selOpt(this,'wkl-P','planowana')">Planowana</button></div></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Retest po wkładce / obserwacje</label><textarea class="form-textarea" placeholder="Co zmieniło się po aplikacji wkładki..."></textarea></div>
+      <div class="form-group"><label class="form-label">Notatki dot. stopy</label><textarea class="form-textarea" placeholder="Brak supinacji w fazie wybicia, brak docisku palucha..."></textarea></div>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button class="btn btn-secondary" onclick="goToStep(3)">← Testy FTM</button><button class="btn btn-primary" onclick="goToStep(5)">Dalej: Chód →</button></div>
+  </div>
+
+  <!-- STEP 5: CHÓD -->
+  <div id="step-5" class="step-content" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Analiza chodu</div></div>
+      <div class="sec-label">Zaobserwowane wzorce — kliknij aby zaznaczyć</div>
+      <div class="gait-chips">
+        <div class="gait-chip" onclick="togChip(this)">Brak tylnego wahadła</div>
+        <div class="gait-chip" onclick="togChip(this)">Wydłużony krok</div>
+        <div class="gait-chip" onclick="togChip(this)">Środek ciężkości cofnięty</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja miednicy zewnętrzna L</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja miednicy zewnętrzna P</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak rotacji tułowia do L</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak rotacji tułowia do P</div>
+        <div class="gait-chip" onclick="togChip(this)">Zgięcie boczne zamiast rotacji L</div>
+        <div class="gait-chip" onclick="togChip(this)">Zgięcie boczne zamiast rotacji P</div>
+        <div class="gait-chip" onclick="togChip(this)">Objaw Trendelenburga L</div>
+        <div class="gait-chip" onclick="togChip(this)">Objaw Trendelenburga P</div>
+        <div class="gait-chip" onclick="togChip(this)">Shift biodra L</div>
+        <div class="gait-chip" onclick="togChip(this)">Shift biodra P</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja wewnętrzna kończyny L</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja wewnętrzna kończyny P</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja zewnętrzna kończyny L</div>
+        <div class="gait-chip" onclick="togChip(this)">Rotacja zewnętrzna kończyny P</div>
+        <div class="gait-chip" onclick="togChip(this)">Zapadanie się stopy L</div>
+        <div class="gait-chip" onclick="togChip(this)">Zapadanie się stopy P</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak supinacji w fazie wybicia L</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak supinacji w fazie wybicia P</div>
+        <div class="gait-chip" onclick="togChip(this)">Przetoczenie przez duży paluch L</div>
+        <div class="gait-chip" onclick="togChip(this)">Przetoczenie przez duży paluch P</div>
+        <div class="gait-chip" onclick="togChip(this)">Przetoczenie przez odwiedzoną stopę L</div>
+        <div class="gait-chip" onclick="togChip(this)">Przetoczenie przez odwiedzoną stopę P</div>
+        <div class="gait-chip" onclick="togChip(this)">Ograniczona praca ramion</div>
+        <div class="gait-chip" onclick="togChip(this)">Nadmierna praca kończyny górnej</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak ślizgu łopatki po klatce L</div>
+        <div class="gait-chip" onclick="togChip(this)">Brak ślizgu łopatki po klatce P</div>
+      </div>
+      <div class="form-group" style="margin-top:16px"><label class="form-label">Opis / notatki z nagrania chodu</label><textarea class="form-textarea" style="min-height:90px" placeholder="Szczegółowy opis..."></textarea></div>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-header"><div class="ai-dot"></div>AI — Możliwe źródła wzorca</div>
+      <div id="ai-gait-content"><div class="ai-sug" style="color:var(--text3);font-style:italic">Zaznacz obserwacje i kliknij "Analizuj"...</div></div>
+      <button class="btn btn-accent2 btn-sm" style="margin-top:10px" onclick="analyzeGait()">🤖 Analizuj wzorzec chodu</button>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button class="btn btn-secondary" onclick="goToStep(4)">← Diag. Stopy</button><button class="btn btn-primary" onclick="goToStep(6)">Dalej: Interwencje →</button></div>
+  </div>
+
+  <!-- STEP 6: INTERWENCJE -->
+  <div id="step-6" class="step-content" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Interwencje i retesty</div></div>
+      <div id="intervention-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Nowa interwencja</div>
+      <div class="form-group"><label class="form-label">Co zrobiłem</label><textarea class="form-textarea" id="int-desc" placeholder="Np. rozbicie lewego czworobocznego lędźwi, torowanie skośnych..."></textarea></div>
+      <div class="grid2">
+        <div class="form-group"><label class="form-label">Ból przed (0–10)</label><input type="number" class="form-input" id="int-before" min="0" max="10" placeholder="7"></div>
+        <div class="form-group"><label class="form-label">Ból po (0–10)</label><input type="number" class="form-input" id="int-after" min="0" max="10" placeholder="2"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Co się zmieniło (retest)</label><textarea class="form-textarea" id="int-result" placeholder="Co się włączyło, co wyłączyło, odczucia klienta..."></textarea></div>
+      <button class="btn btn-accent2" onclick="saveInt()">＋ Zapisz interwencję</button>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button class="btn btn-secondary" onclick="goToStep(5)">← Chód</button><button class="btn btn-primary" onclick="goToStep(7)">Dalej: Zalecenia →</button></div>
+  </div>
+
+  <!-- STEP 7: ZALECENIA -->
+  <div id="step-7" class="step-content" style="display:none">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Zalecenia treningowe</div>
+        <div class="form-group"><label class="form-label">Główne wnioski z diagnostyki</label><textarea class="form-textarea" id="sum-findings" style="min-height:90px" placeholder="Co jest głównym źródłem problemu..."></textarea></div>
+        <div class="form-group"><label class="form-label">Ćwiczenia — zestaw 1</label><textarea class="form-textarea" id="ex-1" placeholder="Np. 1. Napinanie głębokich mięśni brzucha — 3x10..."></textarea></div>
+        <div class="form-group"><label class="form-label">Ćwiczenia — zestaw 2 (opcjonalnie)</label><textarea class="form-textarea" id="ex-2" placeholder="Np. Praca na stopie..."></textarea></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Plan dalszej pracy</div>
+        <div class="form-group"><label class="form-label">Czas na wykonanie zaleceń</label><input type="text" class="form-input" id="rec-duration" placeholder="4–6 tygodni"></div>
+        <div class="form-group"><label class="form-label">Następna wizyta — fokus</label><textarea class="form-textarea" id="next-focus" placeholder="Na następnym spotkaniu skupiamy się na..."></textarea></div>
+        <div class="form-group"><label class="form-label">Email klienta (do raportu)</label><input type="email" class="form-input" id="client-email" placeholder="klient@email.pl"></div>
+        <div class="form-group"><label class="form-label">Data następnej wizyty</label><input type="date" class="form-input"></div>
+      </div>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-header"><div class="ai-dot"></div>AI — Sugestia planu progresji</div>
+      <div class="ai-sug"><strong>Na podstawie zebranych danych:</strong><br>Skoro na tej sesji aktywowałeś core i ustabilizowałeś miednicę od przodu — na kolejnej wizycie sprawdź jak zachowuje się POS w nowym ustawieniu. Jeśli miednica utrzymuje stabilność, możesz zacząć obciążać płaszczyznę strzałkową.</div>
+      <div class="ai-sug ai-q">Czy wkładka była aplikowana? Jeśli tak — na start kolejnej sesji zrób retesty po wkładce zanim przejdziesz dalej.</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="btn btn-secondary" onclick="goToStep(6)">← Interwencje</button><button class="btn btn-primary" onclick="finishReport()">✓ Zakończ i generuj raport →</button></div>
+  </div>
+
+</div><!-- end diagnostic -->
+
+<!-- ======= HISTORY ======= -->
+<div id="page-history" class="page">
+  <div class="topbar"><h2 class="page-title">Historia <span>sesji</span></h2></div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Anna Kowalska — przebieg terapii</div><span class="badge badge-standard">3 wizyty</span></div>
+    <div class="tl-item"><div class="tl-dot v">3</div><div class="tl-body"><div class="tl-date">10.02.2026 · Standard</div><div class="tl-title">Wizyta 3 — praca na POS, bark P</div><div class="tl-desc">Aktywacja POS. Ból: 4/10 → 1/10.<br><span style="color:var(--accent2)">Stabilizacja miednicy utrzymuje się ✓</span></div></div></div>
+    <div class="tl-item"><div class="tl-dot v">2</div><div class="tl-body"><div class="tl-date">14.01.2026 · Standard</div><div class="tl-title">Wizyta 2 — płaszczyzna czołowa + wkładka</div><div class="tl-desc">Stopa Rothbarta P — wkładka aplikowana.<br><span style="color:var(--warn)">Retest: rotacja miednicy P zmniejszona ✓</span></div></div></div>
+    <div class="tl-item"><div class="tl-dot v">1</div><div class="tl-body"><div class="tl-date">10.12.2025 · Standard</div><div class="tl-title">Wizyta 1 — diagnostyka wstępna</div><div class="tl-desc">Nieaktywne skośne brzucha L, czworoboczny lędźwi L nadaktywny. Ból: 7/10 → 3/10</div></div></div>
+  </div>
+</div>
+
+<!-- ======= REPORTS ======= -->
+<div id="page-reports" class="page">
+  <div class="topbar"><h2 class="page-title">Raport <span>dla klienta</span></h2></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Podgląd raportu</div>
+      <div class="sum-block"><div class="sum-title">Klient</div><div class="sum-content" id="rep-client">—</div></div>
+      <div class="sum-block danger"><div class="sum-title">Główny problem</div><div class="sum-content" id="rep-problem">—</div></div>
+      <div class="sum-block info"><div class="sum-title">Co zostało zrobione</div><div class="sum-content" id="rep-session">—</div></div>
+      <div class="sum-block"><div class="sum-title">Zalecenia</div><div class="sum-content" id="rep-exercises">—</div></div>
+      <div class="sum-block"><div class="sum-title">Plan dalszej pracy</div><div class="sum-content" id="rep-plan">—</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Wyślij raport</div>
+      <div class="form-group"><label class="form-label">Email klienta</label><input type="email" class="form-input" id="rep-email" placeholder="klient@email.pl"></div>
+      <div class="form-group"><label class="form-label">Dodatkowa wiadomość</label><textarea class="form-textarea" placeholder="Opcjonalnie..."></textarea></div>
+      <button class="btn btn-primary" onclick="sendReport()" style="width:100%">📨 Wyślij raport</button>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn btn-secondary" style="flex:1" onclick="copyReport()">📋 Kopiuj</button>
+        <button class="btn btn-secondary" style="flex:1">⬇ PDF</button>
+      </div>
+      <div id="send-confirm" style="display:none;margin-top:12px" class="ai-panel">
+        <div class="ai-header"><div class="ai-dot"></div>Status</div>
+        <div class="ai-sug">✅ Raport wysłany! Kopia zapisana w historii.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-add-client">
+  <div class="modal">
+    <div class="modal-title">Nowy klient</div>
+    <div class="grid2">
+      <div class="form-group"><label class="form-label">Imię i nazwisko</label><input type="text" class="form-input" placeholder="Jan Kowalski"></div>
+      <div class="form-group"><label class="form-label">Wiek</label><input type="number" class="form-input" placeholder="30"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" placeholder="jan@email.pl"></div>
+    <div class="form-group"><label class="form-label">Typ diagnostyki</label><select class="form-select"><option>Standard</option><option>PRO — sportowiec</option></select></div>
+    <div class="form-group"><label class="form-label">Główna dolegliwość</label><textarea class="form-textarea" placeholder="Ból pleców, kontuzja..."></textarea></div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('modal-add-client')">Anuluj</button><button class="btn btn-primary" onclick="closeModal('modal-add-client')">Zapisz →</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Add Custom Test -->
+<div class="modal-overlay" id="modal-add-test">
+  <div class="modal">
+    <div class="modal-title">Dodaj własny test</div>
+    <div class="form-group">
+      <label class="form-label">Nazwa testu</label>
+      <input type="text" class="form-input" id="new-test-name" placeholder="Np. Mięsień naramienny">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Typ testu</label>
+      <div class="opt-group">
+        <button class="opt-btn sel-ok" id="test-type-bilateral" onclick="selectTestType('bilateral')">L / P</button>
+        <button class="opt-btn" id="test-type-single" onclick="selectTestType('single')">Bez podziału</button>
+      </div>
+    </div>
+    <input type="hidden" id="new-test-section" value="">
+    <input type="hidden" id="new-test-type" value="bilateral">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-test')">Anuluj</button>
+      <button class="btn btn-primary" onclick="saveCustomTest()">Dodaj test →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CLIENTS = {
+  anna:{name:'Anna Kowalska',initials:'AK',age:34,meta:'Ból pleców L, bark P · 3 wizyty'},
+  marek:{name:'Marek Nowak',initials:'MN',age:28,meta:'Biegacz · Ból biodra P · PRO'},
+  julia:{name:'Julia Wiśniewska',initials:'JW',age:26,meta:'Crossfit · Ból kolana P · Nowy'},
+};
+const MUSCLES = [
+  {id:'skosne',name:'Skośne brzucha'},
+  {id:'czworob',name:'Czworoboczny lędźwi'},
+  {id:'prostowr',name:'Prostowniki grzbietu'},
+  {id:'biodrledz',name:'Biodrowo-lędźwiowy'},
+  {id:'prostyuda',name:'Prosty uda'},
+  {id:'poslsr',name:'Pośladkowy średni'},
+  {id:'poslwl',name:'Pośladkowy wielki'},
+  {id:'kulszow',name:'Gr. kulszowo-goleniowa'},
+];
+const MUSCLES2 = [
+  {id:'polbloniasty',name:'Półbłoniasty i półścięgnisty'},
+  {id:'dwuglowy_uda',name:'Dwugłowy uda'},
+  {id:'strz_odwiedz',name:'Strzałkowe odwiedzenie stopy'},
+  {id:'strz_palucha',name:'Strzałkowe okr. palucha'},
+  {id:'piscz_tylny',name:'Piszczelowy tylny'},
+  {id:'piscz_przedni',name:'Piszczelowy przedni'},
+  {id:'posl_maly',name:'Pośladkowy mały'},
+  {id:'gruszkowaty',name:'Gruszkowaty'},
+];
+const MUSCLES3 = [
+  {id:'zebaty_przed',name:'Zębaty przedni'},
+  {id:'pogrzeb',name:'Pogrzebieniowy'},
+  {id:'podlop',name:'Podłopatkowy'},
+  {id:'czworo_gorn',name:'Górny czworoboczny grzbietu'},
+  {id:'czworo_doln',name:'Dolny czworoboczny grzbietu'},
+  {id:'czworo_srod',name:'Środkowy czworoboczny grzbietu'},
+  {id:'biceps_dl',name:'Biceps głowa długa'},
+  {id:'biceps_kr',name:'Biceps głowa krótka'},
+  {id:'najszerszy',name:'Najszerszy grzbietu'},
+  {id:'rownolegloboczy',name:'Równoległoboczny'},
+  {id:'obly_wiekszy',name:'Obły większy'},
+  {id:'obly_mniejszy',name:'Obły mniejszy'},
+  {id:'triceps_dl',name:'Triceps głowa długa'},
+];
+const S = {muscles:{},singles:{},opts:{},interventions:[],currentClient:'anna',painLocCount:0};
+
+// NAV
+function showPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  const m={dashboard:0,clients:1,diagnostic:2,history:3,reports:4};
+  if(m[p]!==undefined) document.querySelectorAll('.nav-item')[m[p]].classList.add('active');
+}
+function goToStep(n){
+  document.querySelectorAll('.step-content').forEach(s=>s.style.display='none');
+  document.getElementById('step-'+n).style.display='block';
+  document.querySelectorAll('.step-item').forEach((s,i)=>{s.classList.remove('active','done');if(i<n)s.classList.add('done');});
+  document.querySelectorAll('.step-item')[n].classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// CLIENTS
+function loadClient(id){
+  S.currentClient=id; const c=CLIENTS[id];
+  document.getElementById('diag-avatar').textContent=c.initials;
+  document.getElementById('diag-client-name').textContent=c.name;
+  document.getElementById('diag-client-meta').textContent=c.age+' l. · '+c.meta;
+  document.getElementById('diag-title').innerHTML='Diagnostyka <span style="color:var(--accent)">'+c.name+'</span>';
+  showPage('diagnostic'); goToStep(0);
+}
+function startNewSession(){showPage('diagnostic');goToStep(0);}
+function startSessionFor(id){loadClient(id);}
+function filterClients(){const q=document.getElementById('client-search').value.toLowerCase();document.querySelectorAll('#client-list .client-row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none');}
+
+// MODAL
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+// PAIN LOCS
+function addPainLoc(){
+  S.painLocCount++;
+  const div=document.createElement('div');
+  div.className='pain-loc-item';
+  div.innerHTML=`<div class="pain-loc-header"><span class="pain-loc-title" style="color:var(--accent)">Dolegliwość ${S.painLocCount}</span><button class="btn btn-danger btn-sm" onclick="this.closest('.pain-loc-item').remove()">✕ Usuń</button></div>
+  <div class="pain-loc-grid">
+    <div class="form-group" style="margin:0"><label class="form-label">Lokalizacja</label><input type="text" class="form-input" placeholder="Np. lewy ból pleców..."></div>
+    <div class="form-group" style="margin:0"><label class="form-label">Skala bólu (0–10)</label><input type="number" class="form-input" min="0" max="10" placeholder="5"></div>
+  </div>
+  <div class="form-group" style="margin-top:8px;margin-bottom:0"><label class="form-label">Charakter bólu</label><textarea class="form-textarea" style="min-height:50px" placeholder="Ostry, tępy, promieniuje, nasila się przy..."></textarea></div>`;
+  document.getElementById('pain-locs').appendChild(div);
+}
+
+// OPTION GROUPS
+function selOpt(btn,gid,val){
+  const g=btn.closest('.opt-group');
+  g.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('sel-ok','sel-warn','sel-bad'));
+  if(['nie-ma','nie'].includes(val)) btn.classList.add('sel-bad');
+  else if(['ograniczona','ograniczone','ograniczony','moze','planowana'].includes(val)) btn.classList.add('sel-warn');
+  else btn.classList.add('sel-ok');
+  S.opts[gid]=val;
+}
+
+// POSTURE
+function tPost(el){
+  el.classList.toggle('checked');
+  const c=el.querySelector('.posture-check');
+  if(c) c.textContent=el.classList.contains('checked')?'✓':'';
+}
+function setSide(e,side){
+  e.stopPropagation();
+  const p=e.target.closest('.posture-side');
+  p.querySelectorAll('.side-btn').forEach(b=>b.classList.remove('ok'));
+  e.target.classList.add('ok');
+  const r=e.target.closest('.posture-item');
+  if(!r.classList.contains('checked')){r.classList.add('checked');const c=r.querySelector('.posture-check');if(c)c.textContent='✓';}
+}
+
+// MUSCLES BILATERAL
+// Load custom tests from localStorage
+let customTests = {wstep:[], dalsza:[], gora:[]};
+function loadCustomTests(){
+  try {
+    const saved = localStorage.getItem('gsp_custom_tests');
+    if(saved) {
+      const parsed = JSON.parse(saved);
+      // Ensure structure
+      customTests = {
+        wstep: parsed.wstep || [],
+        dalsza: parsed.dalsza || [],
+        gora: parsed.gora || []
+      };
+    }
+  } catch(e){
+    customTests = {wstep:[], dalsza:[], gora:[]};
+  }
+}
+loadCustomTests();
+
+function saveCustomTestsToDB(){
+  try { 
+    localStorage.setItem('gsp_custom_tests', JSON.stringify(customTests)); 
+  } catch(e){
+    console.error('Failed to save tests:', e);
+  }
+}
+
+// CLEAR ALL CUSTOM TESTS (for debugging)
+window.clearAllCustomTests = function(){
+  if(confirm('Usunąć WSZYSTKIE własne testy?')){
+    customTests = {wstep:[], dalsza:[], gora:[]};
+    localStorage.removeItem('gsp_custom_tests');
+    renderMuscles();
+    alert('Wyczyszczono!');
+  }
+};
+
+function renderMuscles(){
+  const makeGrid = (muscles, section) => {
+    const customInSection = customTests[section] || [];
+    const allMuscles = [...muscles, ...customInSection];
+    return allMuscles.map(m => {
+      const deleteBtn = m.custom ? 
+        '<button type="button" class="btn btn-danger" style="padding:2px 6px;font-size:10px;line-height:1" onclick="deleteCustomTest(\'' + section + '\',\'' + m.id + '\')">✕</button>' : '';
+      return `
+      <div class="muscle-card" id="mc-${m.id}">
+        <div class="muscle-name" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+          <span>${m.name}</span>
+          ${deleteBtn}
+        </div>
+        <div class="muscle-sides">
+          <button class="side-btn" id="sb-${m.id}-L" onclick="togMuscle('${m.id}','L')">L</button>
+          <button class="side-btn" id="sb-${m.id}-P" onclick="togMuscle('${m.id}','P')">P</button>
+        </div>
+      </div>`;
+    }).join('');
+  };
+  document.getElementById('muscle-grid').innerHTML = makeGrid(MUSCLES, 'wstep');
+  document.getElementById('muscle-grid-2').innerHTML = makeGrid(MUSCLES2, 'dalsza');
+  document.getElementById('muscle-grid-3').innerHTML = makeGrid(MUSCLES3, 'gora');
+}
+
+function deleteCustomTest(section, id){
+  customTests[section] = customTests[section].filter(t => t.id !== id);
+  saveCustomTestsToDB();
+  renderMuscles();
+}
+
+window.deleteCustomTest = deleteCustomTest;
+
+function openAddTestModal(section){
+  document.getElementById('new-test-section').value = section;
+  document.getElementById('new-test-name').value = '';
+  document.getElementById('new-test-type').value = 'bilateral';
+  document.getElementById('test-type-bilateral').classList.add('sel-ok');
+  document.getElementById('test-type-single').classList.remove('sel-ok');
+  openModal('modal-add-test');
+}
+
+function selectTestType(type){
+  document.getElementById('new-test-type').value = type;
+  document.getElementById('test-type-bilateral').classList.remove('sel-ok');
+  document.getElementById('test-type-single').classList.remove('sel-ok');
+  if(type==='bilateral') document.getElementById('test-type-bilateral').classList.add('sel-ok');
+  else document.getElementById('test-type-single').classList.add('sel-ok');
+}
+
+function saveCustomTest(){
+  const name = document.getElementById('new-test-name').value.trim();
+  const section = document.getElementById('new-test-section').value;
+  const type = document.getElementById('new-test-type').value;
+  if(!name){alert('Wpisz nazwę testu');return;}
+  const id = 'custom_' + Date.now();
+  customTests[section].push({id, name, custom:true, type});
+  saveCustomTestsToDB();
+  renderMuscles();
+  closeModal('modal-add-test');
+}
+
+
+function togMuscle(id,side){
+  const key=id+'_'+side,btn=document.getElementById('sb-'+id+'-'+side),cur=S.muscles[key];
+  if(!cur||cur==='nok'){S.muscles[key]='ok';btn.classList.add('ok');btn.classList.remove('nok');btn.textContent=side+' ✓';}
+  else{S.muscles[key]='nok';btn.classList.add('nok');btn.classList.remove('ok');btn.textContent=side+' ✗';}
+  const L=S.muscles[id+'_L'],P=S.muscles[id+'_P'],card=document.getElementById('mc-'+id);
+  card.classList.remove('active-ok','active-nok','active-partial');
+  if(!L&&!P)return;
+  if(L==='nok'||P==='nok') card.classList.add(L==='nok'&&P==='nok'?'active-nok':'active-partial');
+  else card.classList.add('active-ok');
+}
+
+// SINGLE MUSCLES
+function togSingle(id,which){
+  const card=document.getElementById('sr-'+id);
+  const bOk=document.getElementById('sb-'+id+'-ok'),bNok=document.getElementById('sb-'+id+'-nok');
+  if(S.singles[id]===which){S.singles[id]=null;bOk.classList.remove('ok');bNok.classList.remove('nok');card.classList.remove('state-ok','state-nok');}
+  else{S.singles[id]=which;bOk.classList.remove('ok');bNok.classList.remove('nok');card.classList.remove('state-ok','state-nok');
+    if(which==='ok'){bOk.classList.add('ok');card.classList.add('state-ok');}else{bNok.classList.add('nok');card.classList.add('state-nok');}
+  }
+}
+
+// GAIT
+function togChip(el){el.classList.toggle('sel');}
+
+// AI FTM
+function analyzeAI(){
+  const inactive=[];
+  MUSCLES.forEach(m=>['L','P'].forEach(s=>{if(S.muscles[m.id+'_'+s]==='nok')inactive.push(m.name+' '+s);}));
+  if(S.singles['prosty']==='nok') inactive.push('Prosty brzucha');
+  if(S.singles['poprzeczny']==='nok') inactive.push('Poprzeczny brzucha');
+  const panel=document.getElementById('ai-ftm-panel'),content=document.getElementById('ai-ftm-content');
+  panel.style.display='block';
+  if(!inactive.length){content.innerHTML='<div class="ai-sug">Wszystkie przetestowane mięśnie aktywne — sprawdź zakresy i chód.</div>';return;}
+  const hasCore=inactive.some(i=>i.includes('Skośne')||i.includes('Poprzeczny')||i.includes('Prosty brzucha'));
+  const hasCzw=inactive.some(i=>i.includes('Czworoboczny'));
+  const hasPsrL=inactive.some(i=>i.includes('średni L'));const hasPsrP=inactive.some(i=>i.includes('średni P'));
+  const hasPwl=inactive.some(i=>i.includes('wielki'));const hasKul=inactive.some(i=>i.includes('kulszowo'));
+  const hasBiodrl=inactive.some(i=>i.includes('Biodrowo'));
+  let html=`<div class="ai-sug"><strong>Nieaktywne:</strong> ${inactive.join(' · ')}</div>`;
+  if(hasCore&&hasCzw) html+=`<div class="ai-sug"><strong>⚠ Core vs czworoboczny lędźwi</strong><br>Klasyczna kompensacja — czworoboczny przejmuje stabilizację boczną miednicy zamiast skośnych. Sprawdź czy w cchodzie jest zgięcie boczne zamiast rotacji.</div>`;
+  if(hasCore&&(hasPsrL||hasPsrP)) html+=`<div class="ai-sug"><strong>⚠ Niestabilna miednica — AOS może nie działać</strong><br>Brak skośnych + nieaktywny pośladkowy średni → miednica bez stabilizacji z przodu i z boku. Sprawdź shift biodra i Trendelenburga w cchodzie.</div>`;
+  if(hasPwl&&hasKul) html+=`<div class="ai-sug"><strong>⚠ POS nie przenosi siły</strong><br>Pośladkowy wielki + kulszowo-goleniowe nieaktywne → POS nie działa. Sprawdź tylne wahadło w cchodzie.</div>`;
+  if(hasBiodrl) html+=`<div class="ai-sug"><strong>💡 Biodrowo-lędźwiowy</strong><br>Może sugerować blokadę biodra kompensacyjnie. Sprawdź zakres zgięcia biodra i środek ciężkości.</div>`;
+  html+=`<div class="ai-sug ai-q">Czy promieniuje do pośladka lub biodra? Połącz z testem Trendelenburga w cchodzie.</div>`;
+  content.innerHTML=html;
+}
+
+// AI GAIT
+function analyzeGait(){
+  const sel=Array.from(document.querySelectorAll('.gait-chip.sel')).map(c=>c.textContent);
+  const content=document.getElementById('ai-gait-content');
+  if(!sel.length){content.innerHTML='<div class="ai-sug" style="color:var(--text3)">Zaznacz obserwacje z chodu.</div>';return;}
+  let html=`<div class="ai-sug"><strong>Zaznaczone:</strong> ${sel.join(' · ')}</div>`;
+  if(sel.some(s=>s.includes('Rotacja miednicy'))&&sel.some(s=>s.includes('Zapadanie')))
+    html+=`<div class="ai-sug"><strong>🦶→🦴 Łańcuch: Stopa → Kończyna → Miednica</strong><br>Rotacja zewnętrzna miednicy + zapadanie się stopy = wzorzec stopy Mortona lub przodostopia supinującego. Brak docisku podstawy palucha → brak supinacji → rotacja wewnętrzna kończyny → kompensacyjna rotacja zewnętrzna miednicy. <strong>Sprawdź:</strong> przodostopie, dorsifleksję.</div>`;
+  if(sel.some(s=>s.includes('Trendelenburga'))&&sel.some(s=>s.includes('Rotacja miednicy')))
+    html+=`<div class="ai-sug"><strong>⚠ Pośladkowy mały — centralizacja głowy kości udowej</strong><br>Trendelenburg + rotacja zewnętrzna miednicy → pośladkowy mały nie centralizuje głowy k.u. Czworoboczny lędźwi i pośladkowy średni pracują kompensacyjnie.</div>`;
+  if(sel.some(s=>s.includes('rotacji tułowia')))
+    html+=`<div class="ai-sug"><strong>🔄 Brak rotacji tułowia</strong><br>Sprawdź aktywność skośnych brzucha. Bez nich tułów nie rotuje swobodnie. Możliwa blokada T-spine.</div>`;
+  if(sel.some(s=>s.includes('tylnego wahadła')))
+    html+=`<div class="ai-sug"><strong>💡 Brak tylnego wahadła — POS?</strong><br>Ciało pcha do przodu zamiast odpychać od ziemi. Sprawdź pośladkowy wielki i kulszowo-goleniowe.</div>`;
+  if(sel.some(s=>s.includes('duży paluch')))
+    html+=`<div class="ai-sug"><strong>🦶 Przetoczenie przez duży paluch</strong><br>Może sugerować brak blokady poprzecznej łuku lub stopa Mortona. Obserwuj rotację kończyny i stabilizatory uda.</div>`;
+  if(sel.some(s=>s.includes('odwiedzoną stopę')))
+    html+=`<div class="ai-sug"><strong>🦶 Przetoczenie przez odwiedzoną stopę</strong><br>Stopa ucieka na zewnątrz — sprawdź rotację zewnętrzną biodra i TFL. Może być kompensacją braku supinacji w fazie wybicia.</div>`;
+  if(sel.some(s=>s.includes('ślizgu łopatki')))
+    html+=`<div class="ai-sug"><strong>🫸 Brak ślizgu łopatki</strong><br>Bez prawidłowego ślizgu praca ramienia kompensowana jest ruchem tułowia. Sprawdź związek z brakiem rotacji tułowia i aktywnością AOS.</div>`;
+  content.innerHTML=html;
+}
+
+// INTERVENTIONS
+function saveInt(){
+  const desc=document.getElementById('int-desc').value;
+  if(!desc){alert('Opisz co zrobiłeś.');return;}
+  S.interventions.push({desc,before:document.getElementById('int-before').value,after:document.getElementById('int-after').value,result:document.getElementById('int-result').value});
+  renderInts();
+  ['int-desc','int-before','int-after','int-result'].forEach(id=>document.getElementById(id).value='');
+}
+function renderInts(){
+  document.getElementById('intervention-list').innerHTML=S.interventions.map((it,i)=>`
+    <div class="int-item"><div class="int-icon">🖐</div>
+    <div class="int-body"><div class="int-title">${it.desc}</div>
+    <div class="int-result">${it.before&&it.after?`Ból: ${it.before}/10 → ${it.after}/10`:''} ${it.result?'· '+it.result:''}</div></div>
+    <button class="btn btn-danger btn-sm" onclick="S.interventions.splice(${i},1);renderInts()">✕</button></div>`).join('');
+}
+
+// REPORT
+function finishReport(){
+  const c=CLIENTS[S.currentClient];
+  document.getElementById('rep-client').textContent=c.name+' · '+new Date().toLocaleDateString('pl-PL');
+  const f=document.getElementById('sum-findings').value; if(f) document.getElementById('rep-problem').textContent=f;
+  const e=document.getElementById('ex-1').value; if(e) document.getElementById('rep-exercises').textContent=e;
+  const dur=document.getElementById('rec-duration').value;const nxt=document.getElementById('next-focus').value;
+  const plan=(dur?'Czas na zalecenia: '+dur+'\n':'')+(nxt||''); if(plan) document.getElementById('rep-plan').textContent=plan;
+  const intS=S.interventions.map(it=>it.desc+(it.before?` (ból ${it.before}/10 → ${it.after}/10)`:'')+( it.result?' · '+it.result:'')).join('\n');
+  if(intS) document.getElementById('rep-session').textContent=intS;
+  const em=document.getElementById('client-email').value; if(em) document.getElementById('rep-email').value=em;
+  showPage('reports');
+}
+function sendReport(){
+  if(!document.getElementById('rep-email').value){alert('Wpisz email klienta.');return;}
+  const c=document.getElementById('send-confirm');c.style.display='block';setTimeout(()=>c.style.display='none',5000);
+}
+function copyReport(){
+  const t=['Klient: '+document.getElementById('rep-client').textContent,'\nGŁÓWNY PROBLEM:\n'+document.getElementById('rep-problem').textContent,'\nCO ZROBIONO:\n'+document.getElementById('rep-session').textContent,'\nZALECENIA:\n'+document.getElementById('rep-exercises').textContent,'\nPLAN:\n'+document.getElementById('rep-plan').textContent].join('\n');
+  navigator.clipboard.writeText(t).then(()=>alert('Skopiowano!'));
+}
+
+// INIT
+renderMuscles();
+renderInts();
+</script>
+</body>
+</html>
